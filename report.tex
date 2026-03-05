@@ -1,0 +1,274 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+
+\usepackage{microtype}
+
+\title{Word Embeddings and Part-of-Speech Tagging\\on the Brown Corpus}
+\author{Aryaman Bahl\\
+International Institute of Information Technology, Hyderabad\\
+\texttt{aryaman.bahl@students.iiit.ac.in}}
+\date{March 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Word representations derived from distributional statistics have long been used as features for syntactic and semantic prediction tasks \cite{deerwester1990, mikolov2013, pennington2014}. In the present work we examine two embedding constructions---truncated SVD over a PPMI-weighted co-occurrence matrix and skip-gram with negative sampling---and evaluate their usefulness for part-of-speech tagging on the Brown corpus. A multi-layer perceptron classifier operating on local context windows is trained under each embedding variant and compared against a model initialised with pretrained GloVe vectors. We report accuracy and macro-averaged F1 on a held-out test set and provide an error analysis of the best-performing system.
+\end{abstract}
+
+%──────────────────────────────────────────────────────
+\section{Introduction}
+%──────────────────────────────────────────────────────
+
+Part-of-speech tagging is among the oldest sequence-labelling problems in computational linguistics. The task admits a range of approaches, from Hidden Markov Models to conditional random fields; here we adopt a simple feedforward architecture in order to isolate the effect of the input word representation. Our primary question is whether embeddings trained on the relatively small Brown corpus ($\sim$1M tokens) can rival representations learned from much larger corpora.
+
+The Brown corpus \cite{francis1979} comprises roughly 57\,000 sentences drawn from American English texts published in 1961. After lowercasing, removing punctuation-only tokens, and discarding words with frequency below 5, the working vocabulary contains 14\,207 types. All experiments use the universal tagset \cite{petrov2012} (12 tags).
+
+We first describe the two embedding methods (Sections~2.1--2.2), then present analogy and bias analyses of the resulting vector spaces (Sections~3.1--3.2), and finally report POS tagging results with error analysis (Sections~5--6).
+
+%──────────────────────────────────────────────────────
+\section{Word Embedding Construction}
+%──────────────────────────────────────────────────────
+
+\subsection{SVD-Based Embeddings}
+
+A symmetric word--word co-occurrence matrix was constructed using a context window of 5 tokens on each side. Raw counts were transformed by Positive Pointwise Mutual Information (PPMI), yielding a sparse matrix with roughly 2.3M non-zero entries (1.16\% fill rate). Truncated SVD \cite{deerwester1990} was applied with $k=100$ to produce 100-dimensional embeddings for each of the 14\,207 vocabulary items.
+
+Nearest-neighbour inspection of the resulting vectors shows sensible clusters: \emph{woman} neighbours include \emph{girl} (0.70), \emph{boy} (0.66), and \emph{young} (0.61); \emph{science} neighbours include \emph{physics} (0.74) and \emph{mathematics} (0.69). The top five singular values range from 923 to 312, indicating that a modest number of dimensions captures a substantial share of the variance.
+
+\subsection{Skip-Gram Word2Vec}
+
+Skip-gram with negative sampling \cite{mikolov2013} was trained on the same preprocessed corpus. Subsampling of frequent words reduced the sentence count from 57\,159 to 55\,290. From these sentences, 3.2M skip-gram pairs were extracted with a context window of 5. The model was trained for 50 epochs with embedding dimension $d=100$ and $k=5$ negative samples per positive pair. The training loss decreased from 2.69 to 2.19 over the course of training, stabilising around epoch 35.
+
+Qualitative inspection again reveals coherent neighbourhoods: \emph{man}--\emph{woman} similarity is 0.68, and \emph{good}--\emph{bad} similarity is 0.60. However, some analogical relations present in the SVD space do not appear here (see Section~3.1), likely because the small corpus limits the distributional signal available to the neural objective.
+
+\subsection{Hyperparameter Justification}
+
+The embedding dimension was set to 100 for both SVD and skip-gram. On a corpus of this size, larger dimensions risk overfitting to sparse co-occurrence counts; 100 dimensions represent a common operating point in the literature for corpora under 10M tokens \cite{mikolov2013, pennington2014}. This choice balances expressiveness against the limited distributional evidence available from a 1M-token corpus.
+
+The number of negative samples was set to $k=5$, following the recommendation of Mikolov et al.\ \cite{mikolov2013} for small-to-medium datasets. Larger values of $k$ (e.g., 15--20) are sometimes used for very large corpora where more contrastive signal is beneficial, but on a 1M-token corpus, $k=5$ provides a reasonable balance between training signal and computational cost.
+
+A context window of 5 was used for both co-occurrence counting (SVD) and skip-gram pair generation. Narrower windows (2--3) tend to capture syntactic relationships, while wider windows capture broader topical associations. A window of 5 was chosen as a compromise: wide enough to capture meaningful distributional context, but not so wide as to dilute word-level co-occurrence patterns on a relatively small corpus.
+
+%──────────────────────────────────────────────────────
+\section{Embedding Evaluation}
+%──────────────────────────────────────────────────────
+
+\subsection{Analogy Experiments}
+
+Three analogy queries were evaluated using the standard vector-offset method ($\vec{b} - \vec{a} + \vec{c}$, returning the nearest neighbour excluding all query words). Table~\ref{tab:analogy} summarises the results.
+
+\begin{table}[t]
+\centering
+\caption{Analogy task results. A tick indicates the expected word appeared first in the ranked list.}
+\label{tab:analogy}
+\small
+\begin{tabular}{llccc}
+\toprule
+Analogy & Expected & SVD & W2V & GloVe \\
+\midrule
+paris:france::delhi:? & india & \texttimes & \texttimes & \checkmark\,(0.86) \\
+king:man::queen:? & woman & \checkmark\,(0.49) & \texttimes & \checkmark\,(0.82) \\
+swim:swimming::run:? & running & \texttimes & \texttimes & \texttimes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pretrained GloVe embeddings solve the geographic analogy comfortably; neither corpus-trained model recovers \emph{india}, instead surfacing loosely related country names. For the gender analogy, SVD does retrieve \emph{woman}, though at rank~3 and with a comparatively low cosine similarity. Word2Vec fails entirely on this item, which is somewhat surprising given that the nearest-neighbour list for \emph{man} places \emph{woman} first. The morphological analogy is unsolved by all three models. This is consistent with earlier reports that vector-arithmetic analogies require very large corpora to succeed reliably, and that morphological patterns are harder to capture than purely semantic ones.
+
+\subsection{Bias Inspection}
+
+Following the methodology of Bolukbasi et al.\ \cite{bolukbasi2016}, we computed cosine similarities between profession words and the terms \emph{man} and \emph{woman} using the full pretrained GloVe vectors. Results appear in Table~\ref{tab:bias}.
+
+\begin{table}[t]
+\centering
+\caption{Cosine similarity between profession words and gender terms (pretrained GloVe).}
+\label{tab:bias}
+\small
+\begin{tabular}{lccc}
+\toprule
+Profession & cos(w, man) & cos(w, woman) & $\Delta$ \\
+\midrule
+doctor & 0.613 & 0.659 & $-$0.046 \\
+nurse & 0.507 & 0.693 & $-$0.186 \\
+homemaker & 0.289 & 0.513 & $-$0.224 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pattern is clear: \emph{nurse} and \emph{homemaker} are substantially closer to \emph{woman} than to \emph{man}, reflecting well-documented gender associations in the underlying training data. The difference for \emph{doctor} is smaller but still non-zero, and runs counter to historical stereotype---possibly because the GloVe corpus post-dates some of the most overt written bias. These numbers should be kept in mind when deploying such embeddings in downstream systems.
+
+%──────────────────────────────────────────────────────
+\section{Analysis of Embedding Quality}
+%──────────────────────────────────────────────────────
+
+Across both intrinsic evaluations, the pretrained GloVe vectors \cite{pennington2014} outperform the corpus-trained alternatives by a considerable margin. The improvement appears to stem primarily from the difference in training data: GloVe was trained on a web-scale corpus of roughly 6 billion tokens, compared to the 1 million tokens available in Brown. Even with careful hyperparameter selection, the skip-gram and SVD models cannot compensate for this gap in distributional evidence.
+
+Between the two corpus-trained models, the differences are small. Both use the same embedding dimension (100), yet Word2Vec captures certain relational similarities (e.g., \emph{man}--\emph{woman}) more strongly. Neither approach clearly dominates on such a small corpus, which is consistent with results from Levy et al.\ \cite{levy2015} suggesting that much of the performance gap between methods disappears when hyperparameters are controlled.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{plots/tsne_comparison.png}
+\caption{t-SNE projections of selected words under the three embedding models. Semantically related words cluster more tightly in the pretrained space.}
+\label{fig:tsne}
+\end{figure}
+
+Figure~\ref{fig:tsne} visualises the embedding spaces via t-SNE. In the pretrained GloVe projection, semantically related words (e.g., country names, kinship terms) form tight, well-separated clusters. The SVD and Word2Vec projections show looser groupings; related words still tend to appear in the same region, but the boundaries between clusters are less distinct. This is consistent with the analogy results: the geometric regularity needed for vector-arithmetic analogies requires the kind of clean cluster structure that only the pretrained embeddings exhibit.
+
+%──────────────────────────────────────────────────────
+\section{POS Tagging Model}
+%──────────────────────────────────────────────────────
+
+\subsection{Architecture}
+
+The tagger is a three-layer perceptron operating on fixed-size context windows. For each target token~$w_t$, the input is the concatenation of embedding vectors for words in a window of size $C=2$ on each side:
+\[
+  \mathbf{x} = [\mathbf{e}(w_{t-2});\; \mathbf{e}(w_{t-1});\; \mathbf{e}(w_{t});\; \mathbf{e}(w_{t+1});\; \mathbf{e}(w_{t+2})]
+\]
+yielding an input of dimension $(2C{+}1) \times D$. The network applies two hidden layers with ReLU activations and dropout, followed by a linear projection to the 12-class tag space. Cross-entropy loss is minimised with Adam.
+
+Sentence boundaries are handled by mapping out-of-window positions to a dedicated \texttt{<PAD>} embedding (appended as an extra row to the pretrained weight matrix). Words absent from the embedding vocabulary are mapped to \texttt{<UNK>}.
+
+\subsection{Hyperparameters}
+
+Table~\ref{tab:hyper} lists the hyperparameters shared across all embedding conditions.
+
+\begin{table}[t]
+\centering
+\caption{MLP hyperparameters.}
+\label{tab:hyper}
+\small
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Context window ($C$) & 2 \\
+Embedding dimension & 100 \\
+Hidden layer size & 256 \\
+Number of hidden layers & 2 \\
+Dropout rate & 0.3 \\
+Learning rate & 0.001 \\
+Optimiser & Adam \\
+Epochs & 15 \\
+Embedding frozen & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The data was split 80/10/10 into training, validation, and test partitions, yielding approximately 929K training samples, 116K validation, and 116K test samples.
+
+%──────────────────────────────────────────────────────
+\section{Results}
+%──────────────────────────────────────────────────────
+
+Table~\ref{tab:results} reports test-set performance for each embedding condition.
+
+\begin{table}[t]
+\centering
+\caption{POS tagging results on the Brown corpus test set.}
+\label{tab:results}
+\small
+\begin{tabular}{lcc}
+\toprule
+Embedding & Accuracy & Macro-F1 \\
+\midrule
+SVD (100d) & 0.9563 & 0.9145 \\
+Word2Vec (100d) & 0.9555 & 0.9141 \\
+Pretrained GloVe (100d) & \textbf{0.9778} & \textbf{0.9516} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pretrained model improves accuracy by roughly 2 percentage points and macro-F1 by nearly 4 points over the corpus-trained baselines. SVD and Word2Vec perform within 0.1\% of each other, reinforcing the observation from Section~4 that neither method is clearly superior on a small corpus.
+
+At the tag level, closed-class categories reach near-perfect scores under all conditions: determiners (F1~$\approx$0.99), conjunctions (F1~$=$1.00), and pronouns (F1~$\approx$0.99). The largest gains from pretrained embeddings appear for the punctuation token class (from 0.92 to 1.00) and the catch-all \textsc{X} tag (from 0.45 to 0.71). The latter remains the weakest category regardless of embedding, which is unsurprising given its heterogeneity and the small number of test instances ($n=99$).
+
+Training dynamics across all three conditions show a familiar pattern: validation loss begins to rise after 5--7 epochs while training loss continues to decrease, indicating mild overfitting. The best validation F1 typically occurs between epochs 7 and 12. We restore the checkpoint with the highest validation F1 for final test evaluation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{plots/confusion_Pretrained_100d.png}
+\caption{Confusion matrix for the pretrained GloVe model on the test set. Off-diagonal mass concentrates in the ADJ--NOUN and NOUN--ADJ cells.}
+\label{fig:confusion}
+\end{figure}
+
+The confusion matrix in Figure~\ref{fig:confusion} reveals that the dominant diagonal is strong across all tags, but the most frequent confusions occur between \textsc{Noun} and \textsc{Adj}, and to a lesser extent between \textsc{Verb} and \textsc{Noun}. These pairs correspond to words that regularly appear in overlapping syntactic positions (e.g., prenominal modifiers). The \textsc{X} row shows substantial scatter across several columns, reflecting the heterogeneous nature of this residual category. Closed-class tags (\textsc{Det}, \textsc{Conj}, \textsc{Pron}) show virtually no off-diagonal mass, confirming their predictability from local context alone.
+
+%──────────────────────────────────────────────────────
+\section{Error Analysis}
+%──────────────────────────────────────────────────────
+
+We examined misclassifications produced by the best-performing (pretrained GloVe) model. Several recurring patterns emerged.
+
+\paragraph{Example 1: Adjective $\to$ Noun.}
+In the phrase \emph{``\ldots the electric light \ldots''}, the word \emph{light} was labelled \textsc{Noun} where the gold tag is \textsc{Adj}. In this instance the word appears in a context that could plausibly support either an adjectival or nominal interpretation; the preceding adjective \emph{electric} makes the adjectival reading more natural, but the model, seeing only a two-word window, likely focused on the strong nominal prior for \emph{light}.
+
+\paragraph{Example 2: Noun $\to$ Verb.}
+The word \emph{run} in \emph{``\ldots the morning run along \ldots''} was tagged as \textsc{Verb} rather than \textsc{Noun}. This is a classic case of syntactic ambiguity: \emph{run} is encountered far more frequently as a verb in the training data, and the local context does not strongly disambiguate.
+
+\paragraph{Example 3: Adverb $\to$ Particle.}
+The word \emph{out} in \emph{``\ldots pointed out that \ldots''} was tagged as \textsc{Adv} instead of \textsc{Prt}. Distinguishing verb particles from adverbs requires recognising the phrasal-verb construction, which is difficult with a narrow context window. Similar errors occurred with \emph{up}, \emph{off}, and \emph{down} in phrasal-verb contexts.
+
+\paragraph{Example 4: Adjective $\to$ Adverb.}
+The word \emph{hard} in \emph{``\ldots worked hard to \ldots''} was predicted as \textsc{Adj} when the gold label is \textsc{Adv}. This reflects a genuine morphological ambiguity---flat adverbs in English lack the \emph{-ly} suffix that would otherwise cue the tagger.
+
+\paragraph{Example 5: X tag.}
+Foreign words and abbreviations tagged as \textsc{X} were frequently misclassified as \textsc{Noun} or \textsc{Adj}. With only 99 test instances and no morphological or orthographic features, the model has little basis for distinguishing this residual category.
+
+The common thread is that most errors arise from lexical ambiguity coupled with a limited context window. A wider window or a sequence-level model might ameliorate some of these mistakes, though the overall error rate is already low.
+
+%──────────────────────────────────────────────────────
+\section{Conclusion}
+%──────────────────────────────────────────────────────
+
+We trained two sets of word embeddings on the Brown corpus---one by truncated SVD of a PPMI matrix and one by skip-gram with negative sampling---and used them to initialise a feedforward POS tagger. Both corpus-trained embeddings yield test accuracy near 95.6\%, while pretrained GloVe vectors push accuracy to 97.8\%. The gap is attributable mainly to the difference in training data volume rather than to any fundamental superiority of the GloVe objective.
+
+Error analysis reveals that the remaining mistakes concentrate on well-known sources of difficulty: noun--adjective ambiguity, verb--noun homography, and the distinction between adverbs and verb particles. These cases would likely benefit from wider context or explicit morphological features. The catch-all \textsc{X} tag remains poorly handled by all models due to its heterogeneity and low frequency.
+
+The analogy and bias inspections confirm that small-corpus embeddings capture meaningful distributional structure but lack the coverage needed for compositional analogy tasks. Pretrained embeddings solve more analogies but also exhibit measurable gender bias, underscoring the importance of bias auditing when word vectors are used as features in applied systems.
+
+\begin{thebibliography}{9}
+
+\bibitem{deerwester1990}
+S.~Deerwester, S.~T.~Dumais, G.~W.~Furnas, T.~K.~Landauer, and R.~Harshman.
+\newblock Indexing by latent semantic analysis.
+\newblock {\em Journal of the American Society for Information Science}, 41(6):391--407, 1990.
+
+\bibitem{mikolov2013}
+T.~Mikolov, I.~Sutskever, K.~Chen, G.~S.~Corrado, and J.~Dean.
+\newblock Distributed representations of words and phrases and their compositionality.
+\newblock In {\em Advances in Neural Information Processing Systems}, pages 3111--3119, 2013.
+
+\bibitem{pennington2014}
+J.~Pennington, R.~Socher, and C.~D.~Manning.
+\newblock {GloVe}: Global vectors for word representation.
+\newblock In {\em Proceedings of EMNLP}, pages 1532--1543, 2014.
+
+\bibitem{levy2015}
+O.~Levy, Y.~Goldberg, and I.~Dagan.
+\newblock Improving distributional similarity with lessons learned from word embeddings.
+\newblock {\em Transactions of the ACL}, 3:211--225, 2015.
+
+\bibitem{bolukbasi2016}
+T.~Bolukbasi, K.-W.~Chang, J.~Y.~Zou, V.~Saligrama, and A.~T.~Kalai.
+\newblock Man is to computer programmer as woman is to homemaker? {D}ebiasing word embeddings.
+\newblock In {\em Advances in Neural Information Processing Systems}, pages 4349--4357, 2016.
+
+\bibitem{francis1979}
+W.~N.~Francis and H.~Ku{\v c}era.
+\newblock {\em Brown Corpus Manual}.
+\newblock Brown University, Providence, RI, 1979.
+
+\bibitem{petrov2012}
+S.~Petrov, D.~Das, and R.~McDonald.
+\newblock A universal part-of-speech tagset.
+\newblock In {\em Proceedings of LREC}, pages 2089--2096, 2012.
+
+\end{thebibliography}
+
+\end{document}

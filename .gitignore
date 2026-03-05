@@ -1,0 +1,11 @@
+embeddings/
+nltk_data/
+# notebooks/
+# plots/
+2022113010_A2.zip
+2022113010_A2/
+
+# Additional standard ignores
+__pycache__/
+.DS_Store
+*.pkl

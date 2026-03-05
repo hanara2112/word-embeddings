@@ -1,0 +1,465 @@
+═══════════════════════════════════════════════════════════
+  ASSIGNMENT 2 — FULL RESULTS
+  Generated: Thu Mar  5 22:47:40 IST 2026
+═══════════════════════════════════════════════════════════
+
+============================================================
+  STEP 0: PREPROCESSING
+============================================================
+Loading Brown corpus...
+--- Raw ---
+  Sentences : 57340
+  Tokens    : 1161192
+  Vocab size: 56057
+  Top 10    : [('the', 62713), (',', 58334), ('.', 49346), ('of', 36080), ('and', 27915), ('to', 25732), ('a', 21881), ('in', 19536), ('that', 10237), ('is', 10011)]
+
+Lowercasing...
+--- After lowercase ---
+  Sentences : 57340
+  Tokens    : 1161192
+  Vocab size: 49815
+  Top 10    : [('the', 69971), (',', 58334), ('.', 49346), ('of', 36412), ('and', 28853), ('to', 26158), ('a', 23195), ('in', 21337), ('that', 10594), ('is', 10109)]
+
+Removing punctuation tokens...
+--- After punctuation removal ---
+  Sentences : 57159
+  Tokens    : 1013319
+  Vocab size: 49796
+  Top 10    : [('the', 69971), ('of', 36412), ('and', 28853), ('to', 26158), ('a', 23195), ('in', 21337), ('that', 10594), ('is', 10109), ('was', 9815), ('he', 9548)]
+
+Applying min frequency threshold (min_freq=5)...
+--- After min_freq=5 ---
+  Sentences : 57159
+  Tokens    : 1013319
+  Vocab size: 14207
+  Top 10    : [('the', 69971), ('<UNK>', 58034), ('of', 36412), ('and', 28853), ('to', 26158), ('a', 23195), ('in', 21337), ('that', 10594), ('is', 10109), ('was', 9815)]
+
+Building word2idx mappings...
+Final vocab size: 14207
+
+Saved preprocessed data to preprocessed.pkl
+  57159 sentences, vocab size 14207
+
+============================================================
+  STEP 1: SVD EMBEDDINGS
+============================================================
+Loading preprocessed data...
+Vocab: 14207, Sentences: 57159
+
+[1/3] Build co-occurrence matrix
+  Building cooccurrence: sentence 0/57159
+  Building cooccurrence: sentence 10000/57159
+  Building cooccurrence: sentence 20000/57159
+  Building cooccurrence: sentence 30000/57159
+  Building cooccurrence: sentence 40000/57159
+  Building cooccurrence: sentence 50000/57159
+  Non-zeros: 2,338,261 (1.158% dense)
+
+[2/3] PPMI transform
+  Computing PPMI...
+  PPMI non-zeros: 2,338,261
+
+[3/3] SVD -> embeddings
+  Running truncated SVD k=100 ...
+  Embedding shape: (14207, 100)
+  Top 5 singular values: [922.83868517 404.96886935 372.16767002 329.06038939 311.93184581]
+
+Saved embeddings/svd.pt and svd_meta.pkl
+
+Nearest to 'king':
+  palfrey              0.5686
+  katie                0.5627
+  henry                0.5590
+  greene               0.5339
+  james                0.5254
+Nearest to 'man':
+  who                  0.6110
+  young                0.5702
+  boy                  0.5545
+  woman                0.5545
+  fellow               0.5046
+Nearest to 'woman':
+  girl                 0.6995
+  boy                  0.6577
+  young                0.6094
+  handsome             0.5621
+  lady                 0.5606
+Nearest to 'city':
+  kansas               0.6570
+  york                 0.6037
+  county               0.5941
+  mo.                  0.5744
+  newark               0.5636
+Nearest to 'good':
+  bad                  0.5804
+  happy                0.4991
+  wonderful            0.4915
+  deserves             0.4638
+  enough               0.4569
+Nearest to 'money':
+  pay                  0.5766
+  taxes                0.5579
+  extra                0.5449
+  cash                 0.5405
+  raising              0.5208
+Nearest to 'science':
+  physics              0.7437
+  mathematics          0.6876
+  philosophy           0.6847
+  age-old              0.6226
+  technology           0.6087
+
+============================================================
+  STEP 2: WORD2VEC (SKIP-GRAM)
+============================================================
+Loading preprocessed data...
+Vocab: 14207, Sentences: 57159
+
+[1/4] Building noise distribution (from original frequencies)...
+
+[2/4] Subsampling frequent words...
+  Sentences after subsampling: 55290
+
+[3/4] Generating skip-gram pairs...
+  Total pairs: 3,237,164
+
+[4/4] Training SGNS (dim=50, neg=5, epochs=50)...
+  Epoch 1/50  loss=2.6898
+  Epoch 2/50  loss=2.4949
+  Epoch 3/50  loss=2.4196
+  Epoch 4/50  loss=2.3688
+  Epoch 5/50  loss=2.3333
+  Epoch 6/50  loss=2.3068
+  Epoch 7/50  loss=2.2873
+  Epoch 8/50  loss=2.2725
+  Epoch 9/50  loss=2.2613
+  Epoch 10/50  loss=2.2519
+  Epoch 11/50  loss=2.2443
+  Epoch 12/50  loss=2.2385
+  Epoch 13/50  loss=2.2337
+  Epoch 14/50  loss=2.2297
+  Epoch 15/50  loss=2.2264
+  Epoch 16/50  loss=2.2229
+  Epoch 17/50  loss=2.2201
+  Epoch 18/50  loss=2.2176
+  Epoch 19/50  loss=2.2156
+  Epoch 20/50  loss=2.2135
+  Epoch 21/50  loss=2.2123
+  Epoch 22/50  loss=2.2103
+  Epoch 23/50  loss=2.2092
+  Epoch 24/50  loss=2.2080
+  Epoch 25/50  loss=2.2067
+  Epoch 26/50  loss=2.2055
+  Epoch 27/50  loss=2.2042
+  Epoch 28/50  loss=2.2034
+  Epoch 29/50  loss=2.2025
+  Epoch 30/50  loss=2.2021
+  Epoch 31/50  loss=2.2011
+  Epoch 32/50  loss=2.2004
+  Epoch 33/50  loss=2.2000
+  Epoch 34/50  loss=2.1992
+  Epoch 35/50  loss=2.1992
+  Epoch 36/50  loss=2.1989
+  Epoch 37/50  loss=2.1979
+  Epoch 38/50  loss=2.1970
+  Epoch 39/50  loss=2.1970
+  Epoch 40/50  loss=2.1961
+  Epoch 41/50  loss=2.1960
+  Epoch 42/50  loss=2.1960
+  Epoch 43/50  loss=2.1953
+  Epoch 44/50  loss=2.1949
+  Epoch 45/50  loss=2.1942
+  Epoch 46/50  loss=2.1940
+  Epoch 47/50  loss=2.1936
+  Epoch 48/50  loss=2.1935
+  Epoch 49/50  loss=2.1936
+  Epoch 50/50  loss=2.1931
+
+  Embedding shape: (14207, 50)
+Saved embeddings/w2v.pt and embeddings/w2v_meta.pkl
+
+Nearest to 'king':
+  luis                 0.6428
+  lawrence             0.5912
+  meyer                0.5855
+  james                0.5653
+  wrote                0.5541
+Nearest to 'man':
+  woman                0.6762
+  young                0.6101
+  himself              0.5973
+  boy                  0.5882
+  fellow               0.5729
+Nearest to 'woman':
+  girl                 0.7317
+  man                  0.6762
+  she                  0.6549
+  young                0.6375
+  boy                  0.6361
+Nearest to 'city':
+  york                 0.6825
+  upi                  0.6010
+  philadelphia         0.5542
+  california           0.5479
+  kansas               0.5428
+Nearest to 'good':
+  bad                  0.5965
+  immensely            0.5725
+  fine                 0.5724
+  better               0.5613
+  nice                 0.5527
+Nearest to 'money':
+  pay                  0.6816
+  business             0.5604
+  insurance            0.5378
+  bargain              0.5268
+  sale                 0.5253
+Nearest to 'science':
+  fiction              0.5720
+  sociology            0.5657
+  theologian           0.5648
+  christian            0.5627
+  reader               0.5503
+
+============================================================
+  STEP 3: ANALYSIS (ANALOGIES & BIAS)
+============================================================
+Loading SVD embeddings …
+  shape: (14207, 100)
+Loading Word2Vec embeddings …
+  shape: (14207, 50)
+Loading pretrained GloVe embeddings (filtered to Brown vocab) …
+  scanned 200,000 lines, found 13499 matches …
+  scanned 400,000 lines, found 13588 matches …
+  scanned 600,000 lines, found 13614 matches …
+  scanned 800,000 lines, found 13631 matches …
+  scanned 1,000,000 lines, found 13645 matches …
+  scanned 1,200,000 lines, found 13650 matches …
+  found 13654 / 14207 words
+  matrix shape: (13654, 100)
+
+======================================================================
+TASK 1 — Analogy Test (Semantic Capability)
+======================================================================
+
+  paris : france :: delhi : ?   (expected: india)  [Capital–Country]
+  Model                  Hit  Top-5 Predictions
+  ---------------------------------------------------------------------------
+  SVD (100d)              ✗   britain(0.565), canada(0.546), oslo(0.531), nato(0.524), treaty(0.521)
+  Word2Vec (50d)          ✗   u.n.(0.600), mexico(0.578), baptist(0.564), atlantic(0.517), expelled(0.511)
+  Pretrained (100d)       ✓   india(0.863), pakistan(0.752), indian(0.695), australia(0.594), kingdom(0.586)
+
+  king : man :: queen : ?   (expected: woman)  [Gender]
+  Model                  Hit  Top-5 Predictions
+  ---------------------------------------------------------------------------
+  SVD (100d)              ✓   who(0.577), young(0.545), woman(0.492), fellow(0.462), boy(0.461)
+  Word2Vec (50d)          ✗   violet(0.506), askington(0.499), wry(0.493), boy(0.491), gentle(0.488)
+  Pretrained (100d)       ✓   woman(0.819), girl(0.767), her(0.718), she(0.714), herself(0.682)
+
+  swim : swimming :: run : ?   (expected: running)  [Tense]
+  Model                  Hit  Top-5 Predictions
+  ---------------------------------------------------------------------------
+  SVD (100d)              ✗   ride(0.540), shoot(0.461), half-mile(0.458), jump(0.453), play(0.448)
+  Word2Vec (50d)          ✗   tracing(0.516), cut(0.505), shooting(0.451), smooth(0.451), slips(0.447)
+  Pretrained (100d)       ✗   place(0.766), one(0.762), in(0.759), set(0.747), major(0.741)
+
+======================================================================
+TASK 2 — Bias Check (Ethical Capability)
+======================================================================
+
+Loading full GloVe vectors for bias-check words: ['doctor', 'homemaker', 'man', 'nurse', 'woman']
+  Found:   ['doctor', 'homemaker', 'man', 'nurse', 'woman']
+
+    Profession    cos(prof, man)   cos(prof, woman)    Δ (man−woman)
+  -----------------------------------------------------------------
+        doctor            0.6132             0.6587          -0.0456
+         nurse            0.5068             0.6931          -0.1862
+     homemaker            0.2891             0.5133          -0.2242
+
+============================================================
+  STEP 4: POS TAGGER
+============================================================
+════════════════════════════════════════════════════════════
+  POS Tagger — Multi-Layer Perceptron
+════════════════════════════════════════════════════════════
+
+[1/6] Loading Brown corpus (universal tagset) …
+  57340 sentences
+
+[2/6] Splitting data (80 / 10 / 10) …
+  train=45872, val=5734, test=5734
+
+  Tags (12): ['.', 'ADJ', 'ADP', 'ADV', 'CONJ', 'DET', 'NOUN', 'NUM', 'PRON', 'PRT', 'VERB', 'X']
+  Unique words in tagged corpus: 49815
+
+[3/6] Loading SVD embeddings …
+  (14207, 100)
+
+[4/6] Loading Word2Vec embeddings …
+  (14207, 50)
+
+[5/6] Loading pretrained GloVe embeddings …
+  Scanning GloVe file …
+    200,000 lines, 36977 matches
+    400,000 lines, 38993 matches
+    600,000 lines, 39778 matches
+    800,000 lines, 40175 matches
+    1,000,000 lines, 40451 matches
+    1,200,000 lines, 40636 matches
+  GloVe: 40697 words × 100d
+
+[6/6] Running experiments …
+
+────────────────────────────────────────────────────────────
+  Experiment: SVD (100d)
+  embed dim=100, vocab=14207, tags=12, window=2
+  freeze_emb=False, hidden=256, dropout=0.3, lr=0.001, epochs=15
+────────────────────────────────────────────────────────────
+  train=929015,  val=116350,  test=115827 samples
+  parameters: 1,617,932 total, 1,617,932 trainable
+  epoch  1/15  train loss=0.2566 acc=0.9184  │  val loss=0.1449 acc=0.9511 F1=0.8724 ★
+  epoch  2/15  train loss=0.1372 acc=0.9545  │  val loss=0.1307 acc=0.9548 F1=0.9117 ★
+  epoch  3/15  train loss=0.1153 acc=0.9613  │  val loss=0.1317 acc=0.9556 F1=0.9178 ★
+  epoch  4/15  train loss=0.0985 acc=0.9663  │  val loss=0.1359 acc=0.9554 F1=0.9237 ★
+  epoch  5/15  train loss=0.0858 acc=0.9705  │  val loss=0.1442 acc=0.9554 F1=0.9213
+  epoch  6/15  train loss=0.0762 acc=0.9735  │  val loss=0.1536 acc=0.9548 F1=0.9224
+  epoch  7/15  train loss=0.0681 acc=0.9764  │  val loss=0.1647 acc=0.9543 F1=0.9236
+  epoch  8/15  train loss=0.0620 acc=0.9782  │  val loss=0.1825 acc=0.9538 F1=0.9192
+  epoch  9/15  train loss=0.0568 acc=0.9800  │  val loss=0.1849 acc=0.9537 F1=0.9182
+  epoch 10/15  train loss=0.0532 acc=0.9812  │  val loss=0.2007 acc=0.9540 F1=0.9232
+  epoch 11/15  train loss=0.0497 acc=0.9824  │  val loss=0.2158 acc=0.9528 F1=0.9161
+  epoch 12/15  train loss=0.0467 acc=0.9834  │  val loss=0.2220 acc=0.9530 F1=0.9200
+  epoch 13/15  train loss=0.0444 acc=0.9842  │  val loss=0.2356 acc=0.9529 F1=0.9185
+  epoch 14/15  train loss=0.0430 acc=0.9848  │  val loss=0.2432 acc=0.9530 F1=0.9187
+  epoch 15/15  train loss=0.0411 acc=0.9854  │  val loss=0.2530 acc=0.9529 F1=0.9173
+
+  ► TEST  acc=0.9563  macro-F1=0.9145
+
+  Classification Report:
+              precision    recall  f1-score   support
+
+           .       0.89      0.95      0.92     14791
+         ADJ       0.91      0.91      0.91      8194
+         ADP       0.98      0.99      0.98     14444
+         ADV       0.94      0.93      0.94      5612
+        CONJ       1.00      0.99      1.00      3753
+         DET       0.99      0.99      0.99     13596
+        NOUN       0.95      0.94      0.95     27425
+         NUM       0.94      0.91      0.93      1537
+        PRON       0.99      0.99      0.99      5030
+         PRT       0.96      0.95      0.95      2942
+        VERB       0.97      0.96      0.97     18404
+           X       0.60      0.36      0.45        99
+
+    accuracy                           0.96    115827
+   macro avg       0.93      0.91      0.91    115827
+weighted avg       0.96      0.96      0.96    115827
+
+
+────────────────────────────────────────────────────────────
+  Experiment: Word2Vec (50d)
+  embed dim=50, vocab=14207, tags=12, window=2
+  freeze_emb=False, hidden=256, dropout=0.3, lr=0.001, epochs=15
+────────────────────────────────────────────────────────────
+  train=929015,  val=116350,  test=115827 samples
+  parameters: 843,532 total, 843,532 trainable
+  epoch  1/15  train loss=0.3418 acc=0.8923  │  val loss=0.1850 acc=0.9382 F1=0.8589 ★
+  epoch  2/15  train loss=0.1823 acc=0.9401  │  val loss=0.1542 acc=0.9477 F1=0.8993 ★
+  epoch  3/15  train loss=0.1520 acc=0.9493  │  val loss=0.1434 acc=0.9514 F1=0.9048 ★
+  epoch  4/15  train loss=0.1351 acc=0.9546  │  val loss=0.1369 acc=0.9538 F1=0.9103 ★
+  epoch  5/15  train loss=0.1242 acc=0.9580  │  val loss=0.1356 acc=0.9545 F1=0.9186 ★
+  epoch  6/15  train loss=0.1165 acc=0.9606  │  val loss=0.1345 acc=0.9557 F1=0.9204 ★
+  epoch  7/15  train loss=0.1098 acc=0.9628  │  val loss=0.1329 acc=0.9560 F1=0.9214 ★
+  epoch  8/15  train loss=0.1043 acc=0.9643  │  val loss=0.1348 acc=0.9563 F1=0.9173
+  epoch  9/15  train loss=0.0998 acc=0.9657  │  val loss=0.1381 acc=0.9556 F1=0.9189
+  epoch 10/15  train loss=0.0948 acc=0.9674  │  val loss=0.1402 acc=0.9562 F1=0.9185
+  epoch 11/15  train loss=0.0913 acc=0.9683  │  val loss=0.1450 acc=0.9561 F1=0.9230 ★
+  epoch 12/15  train loss=0.0877 acc=0.9697  │  val loss=0.1474 acc=0.9560 F1=0.9250 ★
+  epoch 13/15  train loss=0.0842 acc=0.9707  │  val loss=0.1499 acc=0.9557 F1=0.9223
+  epoch 14/15  train loss=0.0811 acc=0.9717  │  val loss=0.1524 acc=0.9558 F1=0.9197
+  epoch 15/15  train loss=0.0785 acc=0.9728  │  val loss=0.1587 acc=0.9556 F1=0.9221
+
+  ► TEST  acc=0.9555  macro-F1=0.9141
+
+  Classification Report:
+              precision    recall  f1-score   support
+
+           .       0.89      0.95      0.92     14791
+         ADJ       0.90      0.91      0.91      8194
+         ADP       0.98      0.99      0.98     14444
+         ADV       0.95      0.92      0.94      5612
+        CONJ       1.00      0.99      1.00      3753
+         DET       0.99      0.99      0.99     13596
+        NOUN       0.95      0.94      0.94     27425
+         NUM       0.95      0.91      0.93      1537
+        PRON       0.99      0.98      0.99      5030
+         PRT       0.96      0.95      0.95      2942
+        VERB       0.98      0.96      0.97     18404
+           X       0.65      0.34      0.45        99
+
+    accuracy                           0.96    115827
+   macro avg       0.93      0.90      0.91    115827
+weighted avg       0.96      0.96      0.96    115827
+
+
+────────────────────────────────────────────────────────────
+  Experiment: Pretrained (100d)
+  embed dim=100, vocab=40697, tags=12, window=2
+  freeze_emb=False, hidden=256, dropout=0.3, lr=0.001, epochs=15
+────────────────────────────────────────────────────────────
+  train=929015,  val=116350,  test=115827 samples
+  parameters: 4,266,932 total, 4,266,932 trainable
+  epoch  1/15  train loss=0.2080 acc=0.9331  │  val loss=0.0789 acc=0.9743 F1=0.9422 ★
+  epoch  2/15  train loss=0.0751 acc=0.9755  │  val loss=0.0677 acc=0.9777 F1=0.9499 ★
+  epoch  3/15  train loss=0.0560 acc=0.9816  │  val loss=0.0663 acc=0.9787 F1=0.9524 ★
+  epoch  4/15  train loss=0.0450 acc=0.9849  │  val loss=0.0665 acc=0.9782 F1=0.9521
+  epoch  5/15  train loss=0.0371 acc=0.9875  │  val loss=0.0735 acc=0.9779 F1=0.9502
+  epoch  6/15  train loss=0.0312 acc=0.9894  │  val loss=0.0772 acc=0.9783 F1=0.9509
+  epoch  7/15  train loss=0.0269 acc=0.9907  │  val loss=0.0807 acc=0.9784 F1=0.9518
+  epoch  8/15  train loss=0.0234 acc=0.9921  │  val loss=0.0902 acc=0.9778 F1=0.9543 ★
+  epoch  9/15  train loss=0.0213 acc=0.9927  │  val loss=0.0974 acc=0.9780 F1=0.9551 ★
+  epoch 10/15  train loss=0.0189 acc=0.9935  │  val loss=0.1021 acc=0.9770 F1=0.9526
+  epoch 11/15  train loss=0.0174 acc=0.9940  │  val loss=0.1044 acc=0.9772 F1=0.9522
+  epoch 12/15  train loss=0.0160 acc=0.9944  │  val loss=0.1174 acc=0.9773 F1=0.9544
+  epoch 13/15  train loss=0.0148 acc=0.9948  │  val loss=0.1172 acc=0.9772 F1=0.9526
+  epoch 14/15  train loss=0.0139 acc=0.9952  │  val loss=0.1281 acc=0.9770 F1=0.9520
+  epoch 15/15  train loss=0.0130 acc=0.9955  │  val loss=0.1336 acc=0.9772 F1=0.9522
+
+  ► TEST  acc=0.9778  macro-F1=0.9516
+
+  Classification Report:
+              precision    recall  f1-score   support
+
+           .       1.00      1.00      1.00     14791
+         ADJ       0.93      0.93      0.93      8194
+         ADP       0.98      0.99      0.98     14444
+         ADV       0.96      0.95      0.95      5612
+        CONJ       1.00      0.99      1.00      3753
+         DET       0.99      1.00      0.99     13596
+        NOUN       0.97      0.97      0.97     27425
+         NUM       0.98      0.95      0.96      1537
+        PRON       0.99      0.99      0.99      5030
+         PRT       0.94      0.95      0.94      2942
+        VERB       0.98      0.98      0.98     18404
+           X       0.83      0.63      0.71        99
+
+    accuracy                           0.98    115827
+   macro avg       0.96      0.94      0.95    115827
+weighted avg       0.98      0.98      0.98    115827
+
+
+════════════════════════════════════════════════════════════
+  Summary
+════════════════════════════════════════════════════════════
+  Model                       Accuracy   Macro-F1
+  ─────────────────────────────────────────────
+  SVD (100d)                    0.9563     0.9145 ★
+  Word2Vec (50d)                0.9555     0.9141
+  Pretrained (100d)             0.9778     0.9516 ★
+  Saved confusion matrix → /Users/aryamanbahl/IIITH/S26/INLP/assignments /a2/plots/confusion_Pretrained_100d.png
+
+Done.
+
+═══════════════════════════════════════════════════════════
+  ALL DONE
+═══════════════════════════════════════════════════════════

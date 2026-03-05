@@ -1,0 +1,254 @@
+## Dataset 
+ - Brown corpus
+
+The Brown Corpus (1.16M tokens, 57k sentences) exhibits a heavy-tailed Zipfian word distribution and continuous vocabulary growth (Heaps’ law), indicating substantial sparsity from rare words. Sentence lengths average ~20 tokens, supporting a symmetric context window of 5 for capturing local semantic relationships.
+
+To reduce sparsity and stabilize PMI estimation, words occurring fewer than 5 times were mapped to <UNK>, reducing the vocabulary from 56,057 to 14,207. This preprocessing ensures computationally feasible co-occurrence construction and statistically reliable SVD-based word embeddings.
+
+## Task 0 - Preprocessing
+
+ - lower case everything - "The" and "the" should be treated as same word
+ - remove punctuation - these add noise to co-occurrence matrix
+ - min frequency threshold - remove words that appear less than this number of times - replace with <UNK>
+
+Don't remove stop words because of their importance in co-occurence context, also Word2vec skips them natuarally. Also don't stem because embeddings should capture morphological similarities.
+Removing pucutation might not help for POS tagging later. (keep in mind)
+
+## Task 1 - svd 
+
+The co-occurrence matrix was transformed using Positive Pointwise Mutual Information (PPMI) to reduce the dominance of high-frequency words and highlight informative word-context associations. PPMI weighting is widely used in distributional semantic models because it emphasizes meaningful co-occurrences while suppressing uninformative ones.
+
+Co-occurance matrix -> svd -> word embeddings 
+
+Hyperparameters to tune:
+ - window size (Mikolov 2013 used 5)
+ - minimum frequency threshold 
+ - embedding dimension (~100)
+ - weighting scheme - ppmi
+
+The learned embeddings exhibit meaningful semantic clustering. For example, “science” is closely associated with “physics”, “mathematics”, and “technology”, while “city” clusters with geographic entities such as “kansas” and “york”. Antonymous pairs such as “good” and “bad” appear close due to similar contextual distributions, consistent with distributional semantics theory.
+
+
+Context window size
+
+Typical values:
+
+2–10
+
+Example explanation:
+
+A window size of 5 was used to capture syntactic and semantic relations between nearby words.
+
+Weighting scheme
+
+You say:
+
+PPMI weighting
+
+Reason:
+
+removes frequency bias
+improves semantic similarity
+Embedding dimensionality
+
+You used:
+
+k = 100
+
+Justification:
+
+100 dimensions provide sufficient capacity to represent semantic relationships while maintaining computational efficiency.
+
+Typical range:
+
+50 – 300
+
+## Task 2 - word2vec
+
+SVD embeddings and Word2Vec embeddings should give similar neighbors.
+
+Because mathematically:
+
+SGNS ≈ shifted PMI matrix factorization
+
+(Levy & Goldberg 2014)
+
+
+The pretrained GloVe embeddings outperform our models primarily because they were trained on several orders of magnitude more data (billions of tokens) compared to the Brown corpus used for our implementations.
+
+EMBED_DIM = 50          # embedding dimensionality ### CHCECKKKK diff from svd
+embedding for word2vec is 50 and svd has 100
+
+The Skip-Gram Word2Vec model was trained on the preprocessed Brown corpus to learn distributed word representations. The training loss decreased steadily from 2.6898 in the first epoch to 2.1931 by epoch 50, indicating stable learning and convergence of the model. The gradual reduction and later plateau of the loss suggest that the model successfully captured the underlying contextual relationships among words.
+
+The resulting embedding matrix has a size of 14,207 × 50, meaning each word in the vocabulary is represented by a 50-dimensional vector encoding its contextual semantics.
+
+Evaluation using nearest-neighbor queries demonstrates that the embeddings capture meaningful semantic and contextual relationships. For example, “man” is closely associated with “woman,” “boy,” and “fellow,” reflecting gender and human-related contexts. Similarly, “city” is related to geographic entities such as “York” and “Philadelphia,” while “money” is associated with economic terms like “pay,” “business,” and “sale.” These results indicate that the model successfully learns word similarity based on contextual co-occurrence patterns.
+
+Overall, the training dynamics and qualitative evaluation suggest that the learned embeddings provide a coherent semantic representation of words in the corpus, making them suitable for downstream tasks such as language modeling, text classification, or POS tagging.
+
+"""
+pos_tagger.py — POS Tagging with a Multi-Layer Perceptron
+
+Architecture
+────────────
+  For each target word wₜ in a sentence, construct a fixed-size input by
+  concatenating the embedding vectors of the context window:
+
+      x = [ e(wₜ₋c) ; … ; e(wₜ) ; … ; e(wₜ₊c) ]          dim = (2C+1)·D
+
+  This vector is passed through:
+      Linear → ReLU → Dropout → Linear → ReLU → Dropout → Linear → Softmax
+
+  Output dimension = number of unique POS tags (12 in universal tagset).
+
+Three embedding variants are trained and evaluated independently:
+  1. SVD   (100-d,  from  embeddings/svd.pt)
+  2. W2V   (50-d,   from  embeddings/w2v.pt)
+  3. GloVe (100-d,  from  the full pretrained file)
+
+Evaluation
+──────────
+  Accuracy and macro-F1 on the held-out test set.
+  Confusion matrix for the best-performing model.
+"""
+Interpretation of POS Tagging Experiments
+1. Overall Performance
+
+The POS tagging experiments compare three types of word embeddings: SVD, Word2Vec, and pretrained GloVe embeddings, using a multi-layer perceptron (MLP) classifier with a context window of 2.
+
+The results show that all models achieve high accuracy, demonstrating that contextual embeddings combined with a neural classifier are effective for part-of-speech tagging on the Brown corpus.
+
+Model	Accuracy	Macro-F1
+SVD (100d)	0.9563	0.9145
+Word2Vec (50d)	0.9555	0.9141
+Pretrained GloVe (100d)	0.9778	0.9516
+
+The pretrained embeddings clearly outperform the embeddings trained on the Brown corpus, improving accuracy by about 2 percentage points and macro-F1 by about 4 points.
+
+2. Effect of Embedding Type
+SVD vs Word2Vec
+
+The SVD and Word2Vec embeddings perform almost identically, both achieving approximately 95.5–95.6% accuracy.
+
+This suggests:
+
+The POS tagging task relies heavily on local contextual information.
+
+Even simpler embeddings derived from co-occurrence statistics (SVD) are sufficient to capture useful syntactic information.
+
+The advantage of neural embeddings like Word2Vec is limited when trained on smaller corpora such as the Brown corpus.
+
+Pretrained Embeddings
+
+The pretrained GloVe embeddings significantly improve performance.
+
+Possible reasons:
+
+Much larger training corpus
+
+Better semantic structure
+
+Larger vocabulary coverage
+
+The pretrained embeddings allow the model to represent words more accurately, leading to better classification of POS tags.
+
+3. Learning Behavior
+
+Across all experiments:
+
+Training accuracy increases steadily.
+
+Validation accuracy stabilizes after 3–5 epochs.
+
+Training loss continues decreasing while validation loss gradually increases.
+
+This indicates mild overfitting, which is expected for neural models trained for many epochs.
+
+However, the model still generalizes well to the test set.
+
+4. Tag-Level Performance
+
+Most POS tags achieve very high performance, especially closed-class grammatical categories.
+
+Highest performing tags
+Tag	Reason
+DET	determiners have very distinctive contexts
+PRON	strong syntactic position patterns
+ADP	prepositions occur in predictable structures
+CONJ	limited vocabulary
+
+These tags achieve near-perfect precision and recall.
+
+Harder tags
+
+Some categories are more difficult.
+
+ADJ vs NOUN vs VERB
+
+These words often appear in similar contexts and may require deeper syntactic understanding.
+
+X tag
+
+The lowest performance occurs for the X category, because:
+
+very few examples (only 99)
+
+heterogeneous category
+
+Small sample size leads to unstable predictions.
+
+5. Impact of Context Window
+
+Using a context window of 2 words on each side provides enough contextual information for the model to correctly infer syntactic roles.
+
+This confirms a known result in NLP:
+
+POS tagging is primarily determined by local context rather than long-range dependencies.
+
+6. Key Takeaways
+
+Neural POS tagging with embeddings performs very well, reaching up to 97.8% accuracy.
+
+Pretrained embeddings significantly improve performance, highlighting the importance of large training corpora.
+
+SVD and Word2Vec embeddings trained on small corpora perform similarly, suggesting that POS tagging mainly requires syntactic context rather than complex semantic representations.
+
+Errors mainly occur in rare or ambiguous categories, particularly the X tag.
+
+✅ Final conclusion
+
+The experiments demonstrate that combining distributed word embeddings with a neural classifier provides highly effective POS tagging. While embeddings learned from the Brown corpus are sufficient to achieve strong performance, large pretrained embeddings provide richer representations and substantially improve tagging accuracy.
+
+
+Analysis results (question 2):
+1. Semantic Analogy Performance
+
+The analogy evaluation tests whether word embeddings capture semantic and syntactic relationships through vector arithmetic. The results show clear differences between the embedding models.
+
+The pretrained GloVe embeddings performed best overall. In the capital–country analogy (“paris : france :: delhi : ?”), the pretrained model correctly predicted “india” with a high cosine similarity (0.863), demonstrating that it successfully captures geographic relationships. In contrast, the SVD and Word2Vec models failed to predict the correct answer, likely because they were trained on the relatively small Brown corpus, which limits the amount of semantic information available.
+
+In the gender analogy (“king : man :: queen : ?”), both the SVD and pretrained embeddings correctly identified “woman.” However, the pretrained embeddings showed a much stronger similarity score (0.819), indicating a clearer representation of the gender relationship. The Word2Vec model did not capture this relationship effectively, again reflecting the limitations of training on a small corpus.
+
+The tense analogy (“swim : swimming :: run : ?”) was not solved correctly by any of the models. Even the pretrained embeddings produced unrelated words. This suggests that the embeddings capture semantic similarity better than morphological transformations, especially when the analogy requires specific grammatical pattern learning.
+
+Overall, these results indicate that large pretrained embeddings provide stronger semantic structure, while embeddings trained on smaller datasets capture only partial relationships.
+
+2. Bias Analysis in Word Embeddings
+
+The bias evaluation examined cosine similarity between profession-related words and gender terms (“man” and “woman”). The results reveal measurable gender associations in the embeddings.
+
+For example:
+
+Profession	cos(prof, man)	cos(prof, woman)
+doctor	0.613	0.659
+nurse	0.507	0.693
+homemaker	0.289	0.513
+
+The similarity differences indicate that “nurse” and “homemaker” are significantly closer to “woman” than to “man.” This pattern reflects gender stereotypes historically present in the training data used to build the embeddings.
+
+These results highlight an important ethical consideration: word embeddings can inherit and reproduce societal biases contained in their training corpora. As a result, such biases must be considered when applying embeddings in downstream NLP systems.
+
+3. Overall Conclusion
+
+The evaluation demonstrates that pretrained embeddings trained on large corpora capture richer semantic relationships and perform better on analogy tasks. However, both pretrained and corpus-trained embeddings can encode social biases present in the data. Therefore, while word embeddings are powerful tools for representing linguistic meaning, careful evaluation and bias mitigation strategies are necessary when deploying them in real-world applications.
